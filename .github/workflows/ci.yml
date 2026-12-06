@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    name: Build and audit the Lean proofs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Installs the toolchain pinned in `lean-toolchain`, fetches the Mathlib cache,
+      # and runs `lake build`. The default targets include `Audit`, whose build fails
+      # if any listed theorem depends on `sorryAx` or on a non-standard axiom.
+      - uses: leanprover/lean-action@v1
+      - name: Check that no proof is left open
+        run: |
+          if grep -rnE "\b(sorry|admit|native_decide)\b|^axiom " Locking Locking.lean; then
+            echo "Found an unproved placeholder or a new axiom." && exit 1
+          fi
+
+  validation:
+    name: Independent symbolic and numerical checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r validation/requirements.txt
+      - run: python validation/symbolic_check.py
+      - run: python validation/numerical_check.py
+      - run: python validation/review_checks.py

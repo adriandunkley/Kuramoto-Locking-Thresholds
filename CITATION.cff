@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "locking-lean: phase-locking thresholds of the finite Kuramoto model in Lean 4"
+type: software
+authors:
+  - family-names: Dunkley
+    given-names: Adrian
+    orcid: "https://orcid.org/0009-0007-6108-8068"
+    affiliation: "Climate Studies Group Mona, Department of Physics, The University of the West Indies, Mona, Jamaica"
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-12-05"
+repository-code: "https://github.com/adriandunkley/Kuramoto-Locking-Thresholds"
+keywords:
+  - Kuramoto model
+  - phase locking
+  - synchronization threshold
+  - coupled oscillators
+  - Lean 4
+  - Mathlib
+  - formal verification

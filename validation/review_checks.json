@@ -1,0 +1,10 @@
+{
+  "seed": 61206,
+  "tripolar_sizes": 99,
+  "max_closed_form_vs_minimizer": 2.220446049250313e-16,
+  "max_direct_equilibrium_residual": 3.3306690738754696e-16,
+  "random_fixed_spread_cases": 396,
+  "smallest_margin": 0.0,
+  "same_sign_refinement_cases": 396,
+  "passed": true
+}

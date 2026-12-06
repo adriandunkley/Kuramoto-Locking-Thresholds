@@ -1,0 +1,300 @@
+{
+ "N = 2: brute-force threshold equals |w0 - w1|": {
+  "passed": true,
+  "rel_error": 8.24895539237863e-11
+ },
+ "two clusters: threshold equals the spread D for every split": {
+  "passed": true,
+  "rel_error": 8.328977872262549e-11,
+  "rows": [
+   [
+    3,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    3,
+    2,
+    1.0,
+    1.0
+   ],
+   [
+    4,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    4,
+    2,
+    1.0,
+    1.0
+   ],
+   [
+    4,
+    3,
+    1.0,
+    1.0
+   ],
+   [
+    5,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    5,
+    2,
+    1.0,
+    1.0
+   ],
+   [
+    5,
+    3,
+    1.0,
+    1.0
+   ],
+   [
+    5,
+    4,
+    1.0,
+    1.0
+   ],
+   [
+    6,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    6,
+    2,
+    1.0,
+    1.0
+   ],
+   [
+    6,
+    3,
+    1.0,
+    1.0
+   ],
+   [
+    6,
+    4,
+    1.0,
+    1.0
+   ],
+   [
+    6,
+    5,
+    1.0,
+    1.0
+   ],
+   [
+    8,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    8,
+    4,
+    1.0,
+    1.0
+   ],
+   [
+    8,
+    7,
+    1.0,
+    1.0
+   ],
+   [
+    16,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    16,
+    8,
+    1.0,
+    1.0
+   ],
+   [
+    16,
+    12,
+    1.0,
+    1.0
+   ],
+   [
+    16,
+    15,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "three equally spaced: threshold equals sqrt((69 - 11 sqrt 33)/2) Delta": {
+  "passed": true,
+  "brute": 1.70437831610676,
+  "criterion": 1.7043783159970214,
+  "closed_form": 1.7043783159970214
+ },
+ "four equally spaced: threshold equals sqrt((595 + 73 sqrt 73)/216) Delta": {
+  "passed": true,
+  "brute": 2.375328703816538,
+  "criterion": 2.375328703772132,
+  "closed_form": 2.375328703772132
+ },
+ "2400 random sets with spread 1: none locks below the centred configuration": {
+  "passed": true,
+  "smallest_margin": 3.548524399099584e-06,
+  "centred_thresholds": {
+   "3": 0.85218916,
+   "4": 0.76980036,
+   "5": 0.71736116,
+   "6": 0.68125004,
+   "8": 0.63516234,
+   "12": 0.58875443
+  }
+ },
+ "centred thresholds: kappa3/2 for N = 3 and 4/(3 sqrt 3) for N = 4": {
+  "passed": true
+ },
+ "random frequencies, N = 3..6: brute force equals the criterion": {
+  "passed": true,
+  "rel_error": 1.0551037623561826e-10
+ },
+ "random frequencies: N D/(2(N-1)) <= Kc <= D and max|d| <= Kc <= 2 max|d|": {
+  "passed": true,
+  "rows": [
+   [
+    3,
+    0.968499,
+    0.75
+   ],
+   [
+    3,
+    0.928965,
+    0.75
+   ],
+   [
+    3,
+    0.950922,
+    0.75
+   ],
+   [
+    4,
+    0.922647,
+    0.666667
+   ],
+   [
+    4,
+    0.825503,
+    0.666667
+   ],
+   [
+    4,
+    0.771167,
+    0.666667
+   ],
+   [
+    5,
+    0.729278,
+    0.625
+   ],
+   [
+    5,
+    0.888186,
+    0.625
+   ],
+   [
+    5,
+    0.893378,
+    0.625
+   ],
+   [
+    6,
+    0.793685,
+    0.6
+   ],
+   [
+    6,
+    0.741849,
+    0.6
+   ],
+   [
+    6,
+    0.770091,
+    0.6
+   ]
+  ]
+ },
+ "2000 random frequency sets, N up to 39: N D/(2(N-1)) <= Kc <= D (criterion)": {
+  "passed": true
+ },
+ "dynamics: K = 1.02 kappa3 locks, K = 0.98 kappa3 does not": {
+  "passed": true,
+  "freq_spread_above": 3.2490639808221055e-14,
+  "freq_spread_below": 0.5699895662433981
+ },
+ "two clusters: polytope bound is min(p, N-p) D while the threshold is D": {
+  "passed": true,
+  "rows": [
+   [
+    4,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    4,
+    2,
+    2.0,
+    1.0
+   ],
+   [
+    8,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    8,
+    2,
+    2.0,
+    1.0
+   ],
+   [
+    8,
+    4,
+    4.0,
+    1.0
+   ],
+   [
+    16,
+    1,
+    1.0,
+    1.0
+   ],
+   [
+    16,
+    4,
+    4.0,
+    1.0
+   ],
+   [
+    16,
+    8,
+    8.0,
+    1.0
+   ]
+  ]
+ },
+ "three equally spaced: polytope bound is 2 Delta, threshold is 1.7044 Delta": {
+  "passed": true,
+  "bound": 2.0,
+  "ratio": 1.173448395364058
+ }
+}

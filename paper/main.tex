@@ -1,0 +1,671 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[section]{placeins}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\lean}[1]{\texttt{\small #1}}
+\newcommand{\leanline}[1]{\par\smallskip\noindent{\raggedright\small\textit{Lean:} #1\par}\smallskip}
+
+\definecolor{leanbg}{rgb}{0.965,0.965,0.965}
+\lstdefinelanguage{lean}{
+  morekeywords={theorem,lemma,def,structure,where,by,fun,noncomputable,abbrev,namespace,end,open,import},
+  morecomment=[l]{--},
+  sensitive=true
+}
+\lstset{
+  language=lean,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!60},
+  backgroundcolor=\color{leanbg},
+  frame=none,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  xleftmargin=0.6em,
+  xrightmargin=0.6em,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  extendedchars=true,
+  literate=
+    {θ}{{$\theta$}}1 {ω}{{$\omega$}}1 {Ω}{{$\Omega$}}1 {Δ}{{$\Delta$}}1 {π}{{$\pi$}}1
+    {ℝ}{{$\mathbb{R}$}}1 {ℕ}{{$\mathbb{N}$}}1 {→}{{$\to$}}2 {∀}{{$\forall$}}1 {∃}{{$\exists$}}1
+    {∑}{{$\sum$}}1 {≤}{{$\le$}}1 {∧}{{$\wedge$}}1 {∈}{{$\in$}}1 {√}{{$\surd$}}1
+    {↔}{{$\leftrightarrow$}}2 {≠}{{$\ne$}}1 {²}{{$^2$}}1 {₀}{{$_0$}}1
+}
+
+\title{Phase-locking thresholds of the finite Kuramoto model in Lean~4: the existence
+criterion, sharp bounds, and closed forms for three and four oscillators}
+
+\author{Adrian Dunkley\thanks{Climate Studies Group Mona, Department of Physics,
+The University of the West Indies, Mona, Jamaica.
+Email: \texttt{adrian.dunkley@mymona.uwi.edu}.
+ORCID: \href{https://orcid.org/0009-0007-6108-8068}{0009-0007-6108-8068}.}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For $N\ge1$ Kuramoto oscillators with all-to-all coupling $K>0$, the existence of a
+phase-locked state depends on the natural frequencies. We formalize in Lean~4 with Mathlib
+the existence criterion of Aeyels and Rogge, Mirollo and Strogatz, and Verwoerd and Mason:
+with $d_i$ the deviations from the mean frequency, a locked state exists if and only if
+$Nu^2\le K\sum_i\sqrt{u^2-d_i^2}$ for some $u>0$ satisfying $u\ge\max_i|d_i|$. With $D$ the spread
+between the fastest and the slowest oscillator, $K_c\le D$, and a population whose
+frequencies take only two values has $K_c=D$ whatever the sizes of the two groups. The formal midpoint inequality recovers the classical sharp lower bound: two outliers
+with all remaining oscillators at their midpoint attain the minimum threshold for fixed
+spread, as established in earlier work by Chopra and Spong and D\"orfler and Bullo. Three equally spaced oscillators with spacing
+$\Delta$ lock if and only if $K\ge\kappa_3\Delta$, $\kappa_3=\sqrt{(69-11\sqrt{33})/2}=1.70438$,
+and four if and only if $K\ge\kappa_4\Delta$, $\kappa_4=\sqrt{(595+73\sqrt{73})/216}=2.37533$.
+For three oscillators the sharp lower bound is $K_c\ge(\kappa_3/2)D$. We compare the original Theorem~B bound of Garijo, G\'omez and Arenas (version~3) with
+the spread bound under a common coupling normalization. This comparison is restricted to
+their original bound, not subsequent refinements. The general closed-form minimum-spread
+constant is derived analytically, not in Lean. The formal development concerns the existence
+of locked states; their dynamical stability is outside its scope. It has 1{,}314 lines and 45 theorems, uses only Lean's three standard
+axioms, and is tested against a direct numerical search for locked states.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Kuramoto model; phase locking; synchronization threshold; coupled
+oscillators; formal verification; Lean~4.
+
+\noindent\textbf{MSC 2020:} 34C15, 34D06, 92B25, 68V20.
+
+\section{Introduction}
+
+Kuramoto's model~\cite{kuramoto1984} couples $N$ phase oscillators through the sines of their
+phase differences,
+\begin{equation}\label{eq:kuramoto}
+  \dot\theta_i=\omega_i+\frac{K}{N}\sum_{j=1}^{N}\sin(\theta_j-\theta_i),\qquad i=1,\dots,N.
+\end{equation}
+Most of what is known about it concerns the limit $N\to\infty$, where a continuous
+distribution of natural frequencies $\omega_i$ gives a sharp onset of partial
+synchronization. For a finite population the cleanest question is a different one. A state
+is \emph{phase-locked} when all $N$ oscillators turn at one common frequency, and one asks
+for which couplings such a state exists. The answer is a threshold $K_c$ that depends on the
+whole list of frequencies. Two oscillators give $K_c=|\omega_1-\omega_2|$, which is Adler's
+locking condition~\cite{adler1946}. Beyond two, exact values are scarce.
+
+The general theory is nevertheless complete. Aeyels and Rogge~\cite{aeyels2004}, Mirollo and
+Strogatz~\cite{mirollo2005} and Verwoerd and Mason~\cite{verwoerd2008} reduced the existence of a
+locked state to a scalar condition on one auxiliary variable, and Verwoerd and Mason wrote
+$K_c$ as the solution of a single implicit equation. D\"orfler and
+Bullo~\cite{dorfler2011} collected explicit bounds: $K>D$ suffices for any frequencies,
+where $D=\omega_{\max}-\omega_{\min}$, and $K\ge ND/2(N-1)$ is necessary. They noted that the
+first bound is tight for frequencies concentrated at the two ends of their range. Garijo, G\'omez and Arenas~\cite{garijo2026} gave a geometric upper bound in frequency
+space, exact at its selected vertices. We use version~3, dated 15 July 2026.
+
+This paper formalizes the existence criterion and classical bounds in Lean~4~\cite{lean4}
+with Mathlib~\cite{mathlib}. It also verifies explicit thresholds for several frequency
+families. The contribution is the formal development and its algebraic proof methods;
+we make no priority claim for the closed forms or extremal frequency configurations.
+For equally spaced frequencies the formal proofs give
+\[
+  \kappa_3=\sqrt{\tfrac12\bigl(69-11\sqrt{33}\bigr)}=1.70438,\qquad
+  \kappa_4=\sqrt{\tfrac{1}{216}\bigl(595+73\sqrt{73}\bigr)}=2.37533 .
+\]
+Maistrenko et al.~\cite{maistrenko2004} studied the desynchronization of three oscillators;
+we do not attribute either numerical constant to that paper. For a fixed spread, the
+minimum threshold is attained by the tripolar frequency configuration: two outliers and
+all remaining frequencies at their midpoint. This sharp bound is established in the
+literature (D\"orfler and Bullo~\cite[Lemma~6.4 and Corollary~6.7]{dorfler2014}, crediting Chopra and Spong).
+Theorem~\ref{thm:centred} verifies the underlying inequality in Lean and recovers the sharp
+three-oscillator bound $K_c\ge(\kappa_3/2)D\approx0.852D$.
+
+Our proof of $K_c\le D$ also differs from the original. D\"orfler and Bullo argue
+dynamically, by trapping the phases in a shrinking arc, and obtain convergence as well as
+existence. Here the bound drops out of the criterion once a concave function is replaced by
+its chord, which gives existence only.
+
+The formal development covers existence and nothing more. Whether the locked state is
+stable, and whether nearby initial conditions reach it, are separate theorems which we
+cite~\cite{aeyels2004,mirollo2005,dorfler2011}. An independent formalization of Kuramoto
+synchronization exists~\cite{kuramotolean}; to our knowledge it does not contain the
+criterion or the thresholds proved here. The present paper continues our formalization of
+Adler's equation~\cite{dunkleyadler}, which is the case $N=2$ treated as a dynamical
+problem.
+
+\section{Statements}\label{sec:results}
+
+Throughout, $K>0$. Write $\bar\omega$ for the mean of the natural frequencies,
+$d_i=\omega_i-\bar\omega$ for the deviations and $D=\max_{i,j}(\omega_i-\omega_j)$ for the
+spread. A configuration $\theta$ is phase-locked if the right-hand side
+of~\eqref{eq:kuramoto} takes the same value $\Omega$ for every $i$. The motion that starts
+there is the rigid rotation $\theta_i+\Omega t$, and $\Omega=\bar\omega$ necessarily. We say
+that $K$ \emph{locks} $\omega$ if a phase-locked configuration exists.
+
+\begin{theorem}[Existence criterion]\label{thm:criterion}
+Let $N\ge1$. The coupling $K$ locks $\omega$ if and only if there is $u>0$ with
+\begin{equation}\label{eq:criterion}
+  |d_i|\le u\ \ \text{for all } i\qquad\text{and}\qquad
+  N u^2\le K\sum_{i=1}^{N}\sqrt{u^2-d_i^2}.
+\end{equation}
+\end{theorem}
+\leanline{\lean{locks\_iff}}
+
+If $K$ locks $\omega$ then so does every larger positive coupling (\lean{Locks.mono}).
+Define $K_c$ as the infimum of such couplings. If $D>0$, this infimum is attained:
+for a sequence $K_j\downarrow K_c$ the witnesses in~\eqref{eq:criterion} satisfy
+$\max_i|d_i|\le u_j\le K_j$. A convergent subsequence has positive limit and continuity
+preserves the inequality. For $D=0$, every $K>0$ locks and $K_c=0$; the formal criterion
+assumes $K>0$. This compactness argument is not formalized.
+
+\begin{theorem}[Two-sided bound]\label{thm:bounds}
+\begin{enumerate}
+  \item If $K\ge D$ then $K$ locks $\omega$.
+  \item If $N\ge2$ and $K$ locks $\omega$ then $ND\le2(N-1)K$, and $|d_i|\le K$ for every $i$.
+\end{enumerate}
+Hence $\max\bigl\{ND/2(N-1),\ \max_i|d_i|\bigr\}\le K_c\le D$.
+\end{theorem}
+\leanline{\lean{locks\_of\_spread\_le}, \lean{spread\_le\_of\_locks},
+\lean{abs\_dev\_le\_of\_locks}}
+
+Neither lower bound contains the other. For a single fast oscillator among eight the first
+gives $0.571D$ and the second $0.875D$; for two oscillators the first gives $D$ and the
+second $D/2$.
+
+\begin{theorem}[Two groups]\label{thm:clusters}
+Let $1\le p\le N-1$ and $D\ge0$. Suppose $p$ oscillators have natural frequency $c+D$ and
+the other $N-p$ have frequency $c$. Then $K$ locks $\omega$ if and only if $D\le K$.
+\end{theorem}
+\leanline{\lean{locks\_twoCluster}, with the special cases \lean{locks\_fast} and \lean{locks\_two}}
+
+The threshold is the spread, for every split of the population. The upper bound of
+Theorem~\ref{thm:bounds} is therefore attained, and by a whole family. With $N=2$ this is
+Adler's condition $|\omega_1-\omega_2|\le K$.
+
+\begin{theorem}[Three equally spaced oscillators]\label{thm:three}
+Let $\Delta\ge0$. The coupling $K$ locks the frequencies $(c+\Delta,\,c,\,c-\Delta)$ if and
+only if
+\begin{equation}\label{eq:kappa3}
+  K\ge\kappa_3\,\Delta,\qquad \kappa_3=\sqrt{\frac{69-11\sqrt{33}}{2}},\qquad 1.7<\kappa_3<1.71 .
+\end{equation}
+\end{theorem}
+\leanline{\lean{locks\_three}, \lean{kappa3\_eq}, \lean{kappa3\_bounds}}
+
+Here $D=2\Delta$, so Theorem~\ref{thm:bounds} only places $K_c$ between $1.5\Delta$ and
+$2\Delta$. Moving the middle oscillator towards either end raises the threshold until, at
+the end, the configuration becomes one of Theorem~\ref{thm:clusters} and $K_c=2\Delta$
+(Figure~\ref{fig:three}).
+
+\begin{theorem}[Four equally spaced oscillators]\label{thm:four}
+Let $\Delta\ge0$. The coupling $K$ locks the frequencies
+$(c+\tfrac32\Delta,\ c+\tfrac12\Delta,\ c-\tfrac12\Delta,\ c-\tfrac32\Delta)$ if and only if
+\begin{equation}\label{eq:kappa4}
+  K\ge\kappa_4\,\Delta,\qquad \kappa_4=\sqrt{\frac{595+73\sqrt{73}}{216}},\qquad 2.37<\kappa_4<2.38 .
+\end{equation}
+\end{theorem}
+\leanline{\lean{locks\_four}, \lean{kappa4\_bounds}}
+
+The constant is the positive root of $108x^4-595x^2-81$. In terms of the spread $D=3\Delta$
+the threshold is $0.792D$.
+
+\begin{theorem}[Midpoint reduction and the sharp lower bound]\label{thm:centred}
+Let $N\ge2$ and suppose $K$ locks $\omega$. For any two oscillators $i\ne j$ put
+$\delta=(\omega_i-\omega_j)/2$. Then there is $u>0$ with $|\delta|\le u$ and
+\begin{equation}\label{eq:centred}
+  N u^2\le K\Bigl(2\sqrt{u^2-\delta^2}+(N-2)\,u\Bigr).
+\end{equation}
+For $N=3$ this gives $K\ge\kappa_3\,\delta$, that is $K_c\ge(\kappa_3/2)D$ for every three
+frequencies with spread $D$, with equality for equal spacing.
+\end{theorem}
+\leanline{\lean{centred\_bound}, \lean{three\_lower}}
+
+Inequality~\eqref{eq:centred} is the criterion~\eqref{eq:criterion} for the frequencies
+$(c+\delta,\ c-\delta,\ c,\dots,c)$, whose deviations are $\delta$, $-\delta$ and $N-2$
+zeros. So whenever $K$ locks $\omega$ it also locks two outliers at the extreme frequencies
+of $\omega$ with everything else moved to their midpoint, and among all frequencies with
+spread $D$ that configuration has the smallest threshold:
+\begin{equation}\label{eq:cN}
+  K_c\ \ge\ c_N\,D,\qquad c_N=\min_{x\ge1}\frac{N x^2}{2\bigl((N-2)\,x+2\sqrt{x^2-1}\bigr)} .
+\end{equation}
+The identification with the tripolar configuration is a consequence of
+Theorem~\ref{thm:criterion}, but is not a separate Lean statement. Lean proves
+\eqref{eq:centred} for every $N$ and the value of the minimum for $N=3$. For positive spread,
+the general constant has the closed form
+\begin{equation}\label{eq:cnclosed}
+ r_N=\frac{\sqrt{(N-2)^2+32}-(N-2)}{8},\qquad
+ c_N=\frac{N}{2\sqrt{1-r_N^2}\,(N-2+2r_N)}.
+\end{equation}
+This is equivalent to the sharp bound in D\"orfler and Bullo~\cite[Lemma~6.4 and Corollary~6.7]{dorfler2014}
+under $\gamma=2\arccos r_N$. A direct derivation is given below; the general closed form
+is not part of the Lean development. Table~\ref{tab:cN} compares $c_N$ with the constant
+$N/2(N-1)$ of Theorem~\ref{thm:bounds}, which~\eqref{eq:centred} implies (multiply by
+$\delta$ and use $2\delta\sqrt{u^2-\delta^2}\le u^2$). Both tend to $\tfrac12$.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+$N$ & 2 & 3 & 4 & 5 & 6 & 8 & 12\\
+\midrule
+$c_N$ (sharp) & $1$ & $0.8522$ & $0.7698$ & $0.7174$ & $0.6813$ & $0.6352$ & $0.5888$\\
+$N/2(N-1)$ & $1$ & $0.7500$ & $0.6667$ & $0.6250$ & $0.6000$ & $0.5714$ & $0.5455$\\
+\bottomrule
+\end{tabular}
+\caption{Lower bounds on $K_c/D$. The entries are rounded evaluations of
+\eqref{eq:cnclosed}; $c_3=\kappa_3/2$ is formalized in Lean and $c_4=4/(3\sqrt3)$ was
+also checked by computer algebra. Source: Adrian Dunkley, this study.}
+\label{tab:cN}
+\end{table}
+
+\section{Proofs}\label{sec:proofs}
+
+\subsection{The criterion}
+
+Let $\theta$ be phase-locked and write $S=\sum_j\sin\theta_j$, $C=\sum_j\cos\theta_j$. The
+coupling term in~\eqref{eq:kuramoto} is $(K/N)(S\cos\theta_i-C\sin\theta_i)$. Summing the
+$N$ equal right-hand sides shows $\Omega=\bar\omega$, so
+\[
+  d_i=\frac KN\,\bigl(C\sin\theta_i-S\cos\theta_i\bigr)=u\,\sin(\theta_i-\psi),
+\]
+where $u\,e^{i\psi}=(K/N)(C+iS)$ is $K$ times Kuramoto's order parameter. If $u=0$ every
+$d_i$ vanishes and~\eqref{eq:criterion} holds with $u=K$. Otherwise $|d_i|\le u$, each
+$\cos(\theta_i-\psi)$ equals $\pm\sqrt{1-d_i^2/u^2}$, and the definition of $u$ reads
+$Nu/K=\sum_i\cos(\theta_i-\psi)\le\sum_i\sqrt{1-d_i^2/u^2}$, which is~\eqref{eq:criterion}.
+
+Conversely, let $u$ satisfy~\eqref{eq:criterion} and put
+$G(v)=K\sum_i\sqrt{v^2-d_i^2}-Nv^2$. Then $G(u)\ge0$, while $G(v)\le NKv-Nv^2<0$ once $v>K$,
+and $G$ is continuous. So $G(v)=0$ for some $v\ge u$, and $\theta_i=\arcsin(d_i/v)$ is
+phase-locked: its sines sum to zero, its cosines sum to $Nv/K$, and the right-hand side
+of~\eqref{eq:kuramoto} collapses to $\omega_i-d_i=\bar\omega$.
+
+Stating the criterion as an inequality in a free variable $u$, instead of through the
+minimizer of $Nu^2/\sum_i\sqrt{u^2-d_i^2}$ as in~\cite{verwoerd2008}, is what makes the later
+proofs short. To show that $K$ locks one exhibits a single $u$; to show that it does not
+one bounds the right-hand side for all $u$. The existence and uniqueness of the minimizer
+are never needed.
+
+\subsection{The bounds}
+
+\paragraph{Upper bound.}
+Let $a=\max_i d_i$ and $b=-\min_i d_i$, so that $a,b\ge0$ and $a+b=D$. If $D=0$ take $u=K$.
+Otherwise take $u^2=a^2+b^2$. On the interval $[-b,a]$ the concave function
+$d\mapsto\sqrt{u^2-d^2}$ lies above its chord, and the chord through the endpoint values $a$
+(at $d=-b$) and $b$ (at $d=a$) is $\bigl(u^2+(b-a)d\bigr)/(a+b)$. The inequality reduces to
+\[
+  (u^2-d^2)(a+b)^2-\bigl(u^2+(b-a)d\bigr)^2=2u^2\,(a-d)(b+d)\ \ge0 .
+\]
+Summing the chord over $i$ and using $\sum_id_i=0$,
+\[
+  \sum_{i=1}^{N}\sqrt{u^2-d_i^2}\ \ge\ \frac{Nu^2}{a+b}=\frac{Nu^2}{D},
+\]
+so~\eqref{eq:criterion} holds as soon as $K\ge D$.
+
+\paragraph{Lower bound.}
+Let $u$ satisfy~\eqref{eq:criterion} and pick $i\ne j$ with $a=d_i>b=d_j$. Bound every
+square root in~\eqref{eq:criterion} by $u$ except those of $i$ and $j$, written $P$ and $Q$,
+so that $Nu^2\le K\bigl(P+Q+(N-2)u\bigr)$. Since $a^2+P^2=b^2+Q^2=u^2$,
+\[
+  (a-b)(P+Q)=aP-bQ+(aQ-bP)\le\tfrac12u^2+\tfrac12u^2+u^2=2u^2,
+\]
+the last term by the identity $(aQ-bP)^2+(ab+PQ)^2=(a^2+P^2)(b^2+Q^2)$. Also $a-b\le2u$.
+Multiplying the criterion by $a-b$ gives $Nu^2(a-b)\le2(N-1)Ku^2$. The bound $|d_i|\le K$ is
+simpler: every square root is at most $u$, so $u\le K$.
+
+\subsection{Two groups}
+
+Put $q=N-p$ and $\alpha=D/N$. The deviations are $q\alpha$ for the fast group and $-p\alpha$
+for the slow one, and~\eqref{eq:criterion} reads $Nu^2\le K(pP+qQ)$ with
+$P^2=u^2-q^2\alpha^2$ and $Q^2=u^2-p^2\alpha^2$. By the Cauchy--Schwarz inequality,
+\[
+  \alpha^2(pP+qQ)^2\le\alpha^2(p^2+q^2)(P^2+Q^2)=u^4-\bigl(u^2-(p^2+q^2)\alpha^2\bigr)^2\le u^4 .
+\]
+Hence $\alpha(pP+qQ)\le u^2$ and the criterion forces $N\alpha\le K$, that is $D\le K$. Both
+inequalities are equalities at $u=\alpha\sqrt{p^2+q^2}$, where $P=p\alpha$ and $Q=q\alpha$.
+At the threshold the two groups sit a quarter of a turn apart.
+
+\subsection{Three equally spaced oscillators}
+
+The deviations are $\Delta,0,-\Delta$ and~\eqref{eq:criterion} becomes
+$3u^2\le K(u+2y)$ with $y=\sqrt{u^2-\Delta^2}$ and $u\ge\Delta$. The ratio $3u^2/(u+2y)$ is
+stationary where $x=u/\Delta$ satisfies
+\[
+  3x^4-15x^2+16=0,
+\]
+and the root in play is $x_3=\sqrt{(15-\sqrt{33})/6}=1.2420$. The value of the ratio there is
+$\kappa_3\Delta$ with $\kappa_3=3x_3(2-x_3^2)$, and squaring gives~\eqref{eq:kappa3}. Lean
+does not differentiate. It proves the inequality $\kappa_3\Delta(u+2y)\le3u^2$ for all
+admissible $u$ by moving $u$ to the right, squaring, and factorizing the difference:
+\[
+  (3u^2-\kappa_3\Delta u)^2-(2\kappa_3\Delta y)^2
+  =(u-x_3\Delta)^2\bigl(9u^2+18x_3(x_3^2-1)\Delta u+(36x_3^2-48)\Delta^2\bigr).
+\]
+The second factor is positive because $x_3^2>\tfrac43$. The identity holds modulo the
+quartic for $x_3$, and Lean checks it with an explicit multiple of that quartic
+(\lean{three\_key}). Equality at $u=x_3\Delta$ is \lean{three\_opt}.
+
+\subsection{Four equally spaced oscillators}
+
+With $T=u^2$, $P^2=T-\tfrac94\Delta^2$ and $Q^2=T-\tfrac14\Delta^2$ the criterion is
+$2T\le K(P+Q)$. The stationarity condition clears to a quadratic, $12t^2-40t+9=0$ for
+$t=T/\Delta^2$, whose relevant root is $t_0=(10+\sqrt{73})/6$. Lean again avoids calculus. Two
+squarings reduce $\kappa_4\Delta(P+Q)\le2T$ to the sign of a quartic in $T$, and with
+$k=\kappa_4^2$
+\[
+  16T^4-16k\Delta^2T^3+20k\Delta^4T^2+4k^2\Delta^8
+  =(T-t_0\Delta^2)^2\Bigl(16T^2+\tfrac{250-2\sqrt{73}}{27}\Delta^2T+\tfrac{1177+115\sqrt{73}}{162}\Delta^4\Bigr),
+\]
+an identity in $\mathbb{Q}(\sqrt{73})$ that holds modulo $(\sqrt{73})^2=73$
+(\lean{four\_factor}). The second factor is positive, which gives the inequality, and the
+first vanishes at $T=t_0\Delta^2$, which gives equality there.
+
+\subsection{Midpoint reduction and the general minimum}
+
+Let $u$ satisfy~\eqref{eq:criterion} for $\omega$ and write $a=d_i$, $b=d_j$. The function
+$d\mapsto\sqrt{u^2-d^2}$ is even and concave, so
+\[
+  \sqrt{u^2-a^2}+\sqrt{u^2-b^2}\ \le\ 2\sqrt{u^2-\bigl(\tfrac{a-b}{2}\bigr)^2},
+\]
+and every other term of the sum is at most $u$. Since $(a-b)/2=\delta$, this
+is~\eqref{eq:centred}. Lean proves the displayed inequality by squaring, from
+$(u^2+ab)^2-(u^2-a^2)(u^2-b^2)=u^2(a+b)^2\ge0$ (\lean{sqrt\_add\_sqrt\_le}). For $N=3$
+inequality~\eqref{eq:centred} is $3u^2\le K(u+2y)$ with $y^2=u^2-\delta^2$, and the inequality
+already proved for Theorem~\ref{thm:three} gives $\kappa_3\delta\le K$.
+
+For the general constant in~\eqref{eq:cN}, set $r=\sqrt{x^2-1}/x$, so $0\le r<1$ and
+$x=1/\sqrt{1-r^2}$. Minimizing the ratio is equivalent to maximizing
+\[
+ F(r)=\sqrt{1-r^2}\,(N-2+2r).
+\]
+On $0<r<1$ the sign of $F'(r)$ is the sign of $2-(N-2)r-4r^2$. This polynomial is
+strictly decreasing on $(0,1)$ and changes sign there, giving its unique positive zero
+$r_N$ and hence~\eqref{eq:cnclosed}. This derivation uses ordinary calculus, not Lean.
+For $D>0$ the midpoint inequality is strict at every admissible finite $u$ unless the
+two extreme deviations are opposite and all remaining deviations vanish. Since the
+threshold is attained, equality in the sharp bound requires that frequency configuration,
+up to translation and permutation. This follows from strict concavity of
+$d\mapsto\sqrt{u^2-d^2}$ and from the equality condition for each of the remaining terms;
+this equality-characterization argument is also outside Lean.
+
+\section{The formalization}\label{sec:formal}
+
+The development is in the namespace \lean{Locking}. The model and the notion of locking are
+four definitions:
+
+\begin{lstlisting}
+noncomputable def field (K : ℝ) (ω θ : Fin N → ℝ) (i : Fin N) : ℝ :=
+  ω i + K / N * ∑ j, sin (θ j - θ i)
+
+def IsLocked (K : ℝ) (ω θ : Fin N → ℝ) : Prop := ∃ Ω : ℝ, ∀ i, field K ω θ i = Ω
+def Locks (K : ℝ) (ω : Fin N → ℝ) : Prop := ∃ θ : Fin N → ℝ, IsLocked K ω θ
+
+noncomputable def dev (ω : Fin N → ℝ) (i : Fin N) : ℝ := ω i - mean ω
+\end{lstlisting}
+
+\noindent That a locked configuration starts a rigidly rotating solution of the differential
+equation is \lean{locked\_solution}. The main statements read:
+
+\begin{lstlisting}
+theorem locks_iff (hN : 0 < N) {K : ℝ} (hK : 0 < K) (ω : Fin N → ℝ) :
+    Locks K ω ↔ ∃ u : ℝ, 0 < u ∧ (∀ i, |dev ω i| ≤ u) ∧
+      N * u ^ 2 ≤ K * ∑ i, √(u ^ 2 - dev ω i ^ 2)
+
+theorem locks_of_spread_le (hN : 0 < N) {K : ℝ} (hK : 0 < K) {ω : Fin N → ℝ}
+    (h : ∀ i j, ω i - ω j ≤ K) : Locks K ω
+
+theorem locks_three {K : ℝ} (hK : 0 < K) (c : ℝ) {Δ : ℝ} (hΔ : 0 ≤ Δ) :
+    Locks K ![c + Δ, c, c - Δ] ↔ √((69 - 11 * √33) / 2) * Δ ≤ K
+
+theorem three_lower {K : ℝ} (hK : 0 < K) {ω : Fin 3 → ℝ} (h : Locks K ω) {i j : Fin 3}
+    (hij : i ≠ j) : kappa3 * ((ω i - ω j) / 2) ≤ K
+\end{lstlisting}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+File & Content & Lines & Theorems\\
+\midrule
+\lean{Basic} & the model, Theorems~\ref{thm:criterion} and~\ref{thm:bounds}, inequality~\eqref{eq:centred} & 568 & 15\\
+\lean{Families} & Theorems~\ref{thm:clusters}, \ref{thm:three} and~\ref{thm:four}, the bound for $N=3$ & 715 & 30\\
+\midrule
+Total, with the 31-line root file & 10 definitions & 1{,}314 & 45\\
+\bottomrule
+\end{tabular}
+\caption{Source files (namespace \lean{Locking}). Line counts include documentation.}
+\label{tab:files}
+\end{table}
+
+\paragraph{Trusted base.}
+No \lean{sorry}, \lean{admit}, \lean{native\_decide} or added axiom occurs. \lean{Audit.lean}
+prints the axioms behind all 45 theorems and fails to compile unless each list is exactly
+\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}. The build is free of warnings under
+Mathlib's standard linters.
+
+\paragraph{What Lean does not cover.}
+Dynamical stability and attraction of locked states are not formalized. The cited
+stability results require their own hypotheses; existence at the critical coupling does
+not imply asymptotic stability there. The compactness argument for attainment when $D>0$,
+the general formula~\eqref{eq:cnclosed} and the equality characterization are analytical
+additions, not Lean theorems. Of the sharp constants $c_N$ only $c_3$ is formalized.
+The comparison in Section~\ref{sec:polytope} is analytical, with numerical checks.
+
+\section{Validation}\label{sec:validation}
+
+\paragraph{Formal checks.}
+The original development reports successful builds with Lean 4.37.0-rc2 and the matching
+Mathlib release, and reports that each module
+passed \lean{leanchecker}, which replays declarations through the kernel. An independent fresh kernel build was
+not available during this editorial review.
+
+\paragraph{Symbolic checks.}
+A SymPy script rederives 17 facts without reference to Lean, among them the quartic for
+$x_3$, the values of $\kappa_3^2$ and $\kappa_4^2$, the stationarity of the three- and
+four-oscillator ratios to 40 digits, the factorization of
+Section~\ref{sec:proofs} for four oscillators, the Cauchy--Schwarz step of
+Theorem~\ref{thm:clusters}, the identities behind Theorems~\ref{thm:bounds}
+and~\ref{thm:centred}, and $c_4=4/3\sqrt3$.
+
+\paragraph{Direct search for locked states.}
+The direct root-search component does not use~\eqref{eq:criterion}; other tests evaluate
+the scalar criterion explicitly. For given frequencies and coupling the direct search looks for a zero of the right-hand side of~\eqref{eq:kuramoto} in the co-rotating frame by a
+damped Newton iteration, first following a known locked state down from a larger coupling
+and then from 40 random starts, and it finds the threshold by bisection (seed 1975). A
+search of this kind can confirm that a locked state exists; when it reports none, that is
+evidence and not proof.
+\begin{itemize}
+  \item Two oscillators, four random pairs: the threshold equals $|\omega_1-\omega_2|$ to a
+  relative $8\times10^{-11}$.
+  \item Two groups, 21 cases with $N$ from 3 to 16 and every split for $N\le6$: the threshold
+  equals $D$ to $8\times10^{-11}$.
+  \item Three equally spaced: $1.7043783161$ against $\kappa_3=1.7043783160$. Four:
+  $2.3753287038$ against $\kappa_4=2.3753287038$.
+  \item 2{,}400 random frequency sets evaluated using the scalar criterion, with $N$ from 3 to 12
+and spread fixed: none has a
+  threshold below that of the configuration of Theorem~\ref{thm:centred}; the closest
+  comes within $4\times10^{-6}D$.
+  \item Twelve random frequency sets with $N$ from 3 to 6: the search agrees with the
+  infimum of $Nu^2/\sum_i\sqrt{u^2-d_i^2}$ to $1.1\times10^{-10}$.
+  \item 2{,}000 random sets with $N$ up to 39, Gaussian or Cauchy: that infimum always lies
+  between $ND/2(N-1)$ and $D$.
+  \item Integration of~\eqref{eq:kuramoto} for three equally spaced oscillators: at
+  $K=1.02\,\kappa_3\Delta$ the long-time mean frequencies agree to $3\times10^{-14}$, and at
+  $K=0.98\,\kappa_3\Delta$ they differ by $0.57\Delta$ (Figure~\ref{fig:tree}).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig_three.pdf}
+\caption{Threshold for three oscillators with frequencies $(\Delta,s\Delta,-\Delta)$. The
+curve touches the upper bound of Theorem~\ref{thm:bounds} at $s=\pm1$, where two of the
+three frequencies coincide. Its lowest point, at equal spacing, is the sharp lower bound of
+Theorem~\ref{thm:centred}; the dotted line is the weaker classical bound.}
+\label{fig:three}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig_tree.pdf}
+\caption{Long-time mean frequencies of three equally spaced oscillators against the
+coupling. The three branches merge near $K=\kappa_3\Delta$ in the plotted simulations. Source: Adrian Dunkley, this study.}
+\label{fig:tree}
+\end{figure}
+
+\section{Comparison with the original polytope bound}\label{sec:polytope}
+
+Garijo, G\'omez and Arenas~\cite{garijo2026} use $n+1$ oscillators with coupling
+$K_{\rm GGA}$ multiplying an unnormalized sum (their equations (1)--(2)). With $N=n+1$
+our coupling is $K=N K_{\rm GGA}$. In version~3, Theorem~B, equation (10), their original
+bound is $K_b=(n+1)^{-1}\sum_{j=1}^n|\hat\omega_j|$, where
+$\hat\omega_j=\omega_j-\omega_{\rm ref}$. In our units the same bound is
+\begin{equation}\label{eq:polytope}
+ B_0=\sum_{j=1}^N|\omega_j-\omega_{\rm ref}|.
+\end{equation}
+For any reference, the two distances to the extreme frequencies sum to at least $D$,
+so $B_0\ge D$. Minimizing over reference oscillators selects a median. For a two-group
+population of sizes $p$ and $N-p$, the minimum is $\min(p,N-p)D$, whereas the existence
+threshold from Theorem~\ref{thm:clusters} is $D$. At a one-outlier vertex with the reference
+in the identical-frequency group, the bounds agree. For three equally spaced oscillators
+with a middle reference, $B_0=2\Delta$ and $K_c=\kappa_3\Delta$; their ratio is approximately
+$1.17345$. Figure~\ref{fig:clusters} compares only this original bound.
+
+Section~4.4 of their preprint adds diagonal vertices to improve the bound when all reduced
+frequencies have the same strict sign. Equations (13)--(14), in our units, yield
+\[
+ B_1=\sum_{j=1}^{n}|\hat\omega_j|-(n-1)\min_{1\le j\le n}|\hat\omega_j|.
+\]
+If $a=\min_j|\hat\omega_j|$ and $b=\max_j|\hat\omega_j|$, then
+$B_1=a+\sum_j(|\hat\omega_j|-a)\ge b=D$ in this same-sign case. This calculation compares
+these specific scalar bounds only. It does not assess other polytope extensions or their
+representation of stable equilibria. The source gives an example with reported unnormalized
+values $K_\ell=0.02$, $K_b=1.98$, $K_b^1=0.17$; we do not infer the population size or
+reconstruct its frequencies from these rounded numbers. Our existence results and their
+stability-region construction address related but distinct questions. No polytope result
+is formalized in this development.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig_clusters.pdf}
+\caption{Sixteen oscillators in two groups. The existence threshold is the spread for every split;
+the original Theorem~B bound~\eqref{eq:polytope} with its best reference grows to eight
+times that. The refined bound is not plotted. Source: Adrian Dunkley, this study.}
+\label{fig:clusters}
+\end{figure}
+
+\section{Discussion}\label{sec:discussion}
+
+The classical extremal configurations are bipolar and tripolar~\cite{dorfler2014}.
+The formal midpoint inequality and the explicit three- and four-oscillator proofs give
+reproducible algebraic certificates for these special cases. The general tripolar constant
+in~\eqref{eq:cnclosed} is derived analytically. For five or more equally spaced oscillators,
+we have not formalized corresponding closed-form thresholds. No claim is made that these
+thresholds lack a known analytic description.
+
+Two limits of the present work should be kept in view when the theorems are quoted. They
+are statements about the existence of an equilibrium in the rotating frame. A reader who
+wants to know whether a given population will in fact synchronize from given initial phases
+needs separate stability and basin-of-attraction results, which are not formalized here.
+And the model is the all-to-all one. On a network the criterion~\eqref{eq:criterion} has no
+counterpart of comparable simplicity, because the order parameter no longer mediates every
+interaction.
+
+\section*{Use of AI}
+
+Claude (Anthropic; model identified in the original research notes as Claude Fable 5.2)
+was used to generate the Lean definitions, theorem statements and proofs, write the validation
+scripts and draft the manuscript. ChatGPT assisted with literature verification, editorial
+revision and supplementary mathematical checks. The author is responsible for the final
+claims, code and interpretation.
+
+\section*{Code availability}
+
+The Lean sources, axiom audit, validation scripts, recorded outputs and manuscript source
+are included in the accompanying Apache~2.0 research package. The intended repository is
+\begin{center}
+\url{https://github.com/adriandunkley/Kuramoto-Locking-Thresholds}
+\end{center}
+The toolchain and Mathlib revision are pinned. The package includes a continuous-integration
+workflow configured to rebuild the proofs and rerun the validation. Repository availability
+and a fresh CI result must be confirmed before release.
+
+\section*{Acknowledgements}
+
+This work depends on Lean~4 and Mathlib, in particular on Mathlib's intermediate value
+theorem and its real square root and trigonometric libraries, and on NumPy, SciPy, SymPy and
+Matplotlib for the validation.
+
+\begin{thebibliography}{99}
+
+\bibitem{kuramoto1984}
+Y.~Kuramoto, \emph{Chemical Oscillations, Waves, and Turbulence}, Springer, Berlin, 1984.
+
+\bibitem{adler1946}
+R.~Adler, A study of locking phenomena in oscillators, \emph{Proceedings of the IRE}
+\textbf{34} (1946), 351--357.
+
+\bibitem{aeyels2004}
+D.~Aeyels and J.~A. Rogge, Existence of partial entrainment and stability of phase locking
+behavior of coupled oscillators, \emph{Progress of Theoretical Physics} \textbf{112} (2004),
+921--942.
+
+\bibitem{mirollo2005}
+R.~E. Mirollo and S.~H. Strogatz, The spectrum of the locked state for the Kuramoto model of
+coupled oscillators, \emph{Physica D} \textbf{205} (2005), 249--266.
+
+\bibitem{verwoerd2008}
+M.~Verwoerd and O.~Mason, Global phase-locking in finite populations of phase-coupled
+oscillators, \emph{SIAM Journal on Applied Dynamical Systems} \textbf{7} (2008), 134--160.
+
+\bibitem{dorfler2011}
+F.~D\"orfler and F.~Bullo, On the critical coupling for Kuramoto oscillators, \emph{SIAM
+Journal on Applied Dynamical Systems} \textbf{10} (2011), 1070--1099.
+\href{https://doi.org/10.1137/10081530X}{doi:10.1137/10081530X}.
+
+\bibitem{dorfler2014}
+F.~D\"orfler and F.~Bullo, Synchronization in complex networks of phase oscillators:
+A survey, \emph{Automatica} \textbf{50} (2014), 1539--1564.
+\href{https://doi.org/10.1016/j.automatica.2014.04.012}{doi:10.1016/j.automatica.2014.04.012}.
+See Section~6.2, Lemma~6.4 and Corollary~6.7.
+
+\bibitem{garijo2026}
+A.~Garijo, S.~G\'omez and A.~Arenas, A convex-geometric framework for fully phase-locked
+states in the finite Kuramoto model, preprint, \href{https://arxiv.org/html/2604.14772v3}{arXiv:2604.14772v3}, 15 July 2026.
+
+\bibitem{maistrenko2004}
+Y.~Maistrenko, O.~Popovych, O.~Burylko and P.~A. Tass, Mechanism of desynchronization in the
+finite-dimensional Kuramoto model, \emph{Physical Review Letters} \textbf{93} (2004), 084102.
+\href{https://doi.org/10.1103/PhysRevLett.93.084102}{doi:10.1103/PhysRevLett.93.084102}.
+
+\bibitem{kuramotolean}
+\texttt{kuramoto-lean}, GitHub repository, \url{https://github.com/velvetmonkey/kuramoto-lean},
+consulted December 2026.
+
+\bibitem{dunkleyadler}
+A.~Dunkley, Adler's locking theorem in Lean~4: the phase-slip period, the beat law and the
+Josephson voltage, machine-checked, preprint, 2026.
+
+\bibitem{lean4}
+L.~de~Moura and S.~Ullrich, The Lean~4 theorem prover and programming language, in
+\emph{Automated Deduction -- CADE~28}, Lecture Notes in Computer Science 12699, Springer, 2021,
+pp.~625--635.
+
+\bibitem{mathlib}
+The mathlib Community, The Lean mathematical library, in \emph{Proceedings of the 9th ACM
+SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, ACM, 2020,
+pp.~367--381.
+
+\end{thebibliography}
+
+\end{document}
